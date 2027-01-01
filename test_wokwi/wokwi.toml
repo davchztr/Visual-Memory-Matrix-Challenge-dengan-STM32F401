@@ -1,0 +1,6 @@
+# Proyek Wokwi untuk UJI OTOMATIS (firmware env wokwi_test: pola target tetap per level).
+# Build: pio run -e wokwi_test ; jalankan: lihat README.md bagian "Uji otomatis".
+[wokwi]
+version = 1
+firmware = '../.pio/build/wokwi_test/firmware.bin'
+elf = '../.pio/build/wokwi_test/firmware.elf'

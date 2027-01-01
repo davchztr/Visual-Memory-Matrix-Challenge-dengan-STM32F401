@@ -1,0 +1,59 @@
+name: "5. Skor tertinggi tetap tersimpan setelah mulai ulang"
+version: 1
+author: "Kelompok Kemeja Kotak"
+
+steps:
+  - wait-serial: "VMM state=IDLE level=1"
+  - set-control:
+      part-id: btn4
+      control: pressed
+      value: 1
+  - wait-serial: "VMM state=SHOW_PATTERN level=1 target=0x05"
+  - set-control:
+      part-id: btn4
+      control: pressed
+      value: 0
+  - delay: 100ms
+  - wait-serial: "VMM state=INPUT_PHASE level=1 target=0x05 pick=0x00"
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 1
+  - wait-serial: "pick=0x01"
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - delay: 100ms
+  - set-control:
+      part-id: btn3
+      control: pressed
+      value: 1
+  - wait-serial: "VMM state=CHECK level=1 target=0x05 pick=0x05"
+  - set-control:
+      part-id: btn3
+      control: pressed
+      value: 0
+  - delay: 100ms
+  - wait-serial: "VMM state=INPUT_PHASE level=2 target=0x52 pick=0x00"
+  - wait-serial: "timeup=1"
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 1
+  - wait-serial: "VMM state=IDLE level=1 target=0x00 pick=0x00 score=0 high=67"
+  - set-control:
+      part-id: btn1
+      control: pressed
+      value: 0
+  - delay: 100ms
+  - set-control:
+      part-id: btn2
+      control: pressed
+      value: 1
+  - wait-serial: "VMM state=SHOW_PATTERN level=1 target=0x05 pick=0x00 score=0 high=67"
+  - set-control:
+      part-id: btn2
+      control: pressed
+      value: 0
+  - delay: 100ms

@@ -1,0 +1,7 @@
+# Proyek Wokwi untuk VS Code / wokwi-cli (simulasi Blue Pill STM32F103).
+# 1) Build dulu:  pio run -e wokwi_bluepill
+# 2) VS Code: F1 -> "Wokwi: Start Simulator"
+[wokwi]
+version = 1
+firmware = '.pio/build/wokwi_bluepill/firmware.bin'
+elf = '.pio/build/wokwi_bluepill/firmware.elf'

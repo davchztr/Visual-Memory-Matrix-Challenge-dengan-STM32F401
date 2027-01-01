@@ -1,0 +1,76 @@
+VISUAL MEMORY MATRIX - CARA UPLOAD KE BLACKPILL STM32F401CCU6 (MAC)
+===================================================================
+
+PERSIAPAN MAC (sekali saja)
+  1. Ekstrak zip ini (klik dua kali di Finder).
+  2. Kalau port Mac hanya USB-C, siapkan adapter/hub USB-A untuk ST-Link
+     dan logic analyzer.
+  3. Pasang Homebrew dari https://brew.sh bila belum ada.
+  4. Buka Terminal, pasang alat upload:
+       brew install stlink dfu-util
+  5. Ketik "cd " (dengan spasi), seret folder firmware_siap_upload dari
+     Finder ke jendela Terminal, lalu tekan Enter.
+  Di Mac tidak perlu memasang driver ST-Link.
+
+PILIH SALAH SATU CARA
+
+CARA A - ST-Link V2 (disarankan)
+  1. Hubungkan SWDIO, SWCLK, GND, 3V3 ke pin yang sama di ujung BlackPill.
+     Jangan sambungkan USB-C BlackPill bersamaan dengan 3V3 ST-Link.
+  2. Cek board terbaca:
+       st-info --probe
+  3. Upload:
+       st-flash --reset write VMM_blackpill_f401.bin 0x08000000
+     Berhasil bila muncul "jolly good!".
+  4. Cabut daya, lalu pasang lagi supaya OLED ikut ter-reset.
+
+CARA B - Kabel USB-C saja (harus kabel data)
+  1. Tahan BOOT0, tekan lalu lepas NRST, lalu lepas BOOT0.
+  2. Cek board terbaca (harus ada 0483:df11):
+       dfu-util -l
+  3. Upload:
+       dfu-util -a 0 -s 0x08000000:leave -D VMM_blackpill_f401.bin
+     Berhasil bila muncul "File downloaded successfully".
+  4. Cabut daya, lalu pasang lagi.
+  Tidak terbaca? Ganti kabel, lalu coba lagi dengan BlackPill dilepas dari
+  breadboard, karena rangkaian di pinnya bisa mengganggu mode ini.
+
+CARA C - Dari kode sumber (VS Code + PlatformIO + ST-Link V2)
+  1. Mac chip Apple (M1 ke atas): pasang Rosetta dulu lewat Terminal:
+       softwareupdate --install-rosetta
+  2. Pasang VS Code dan ekstensi "PlatformIO IDE".
+  3. File > Open Folder > pilih folder Firmware_STM32F401
+     (yang berisi platformio.ini).
+  4. Pilih env "blackpill_f401cc" di bilah bawah.
+     JANGAN pilih env wokwi_*, itu khusus simulasi (chip berbeda).
+  5. Klik Build (centang), lalu Upload (panah).
+     Build pertama perlu internet untuk mengunduh toolchain.
+
+SAMBUNGAN PIN (cek sebelum memberi daya)
+  Tombol 1..8 : PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7, kaki lain ke GND
+  LED 1..8    : PB12 PB13 PB14 PB15 PA8 PA9 PA10 PB5
+                (masing-masing resistor 220 ohm, katoda ke GND)
+  OLED        : SCL = PB6, SDA = PB7, VCC = 3V3, GND = GND
+  Buzzer pasif: PB8 dan GND
+  PB0         : biarkan kosong (sumber angka acak)
+  Catatan: di diagram Wokwi LED6 ada di PA11. Itu khusus simulasi.
+           Di alat asli LED6 tetap PA9.
+
+URUTAN UJI COBA
+  1. OLED menampilkan layar READY / IDLE dan teks tidak terbalik.
+  2. Tekan satu tombol: 2 LED menyala bergantian, lalu 8 LED menyala bersama.
+  3. Tekan 2 tombol yang sesuai: naik ke Level 2.
+  4. Tekan tombol yang salah: GAME OVER, LED menunjukkan jawaban.
+  5. Diam 5 detik di Level 1: waktu habis, GAME OVER.
+  6. Coba tombol 1 sampai 8, pastikan LED dengan nomor yang sama menyala.
+
+KALAU ADA MASALAH
+  - OLED gelap      : cek VCC/GND (urutan pin tiap modul bisa berbeda),
+                      SCL/SDA tertukar, alamat I2C harus 0x3C, dan chip
+                      harus SSD1306.
+  - Teks terbalik   : di src/i2c_oled.c, untuk BlackPill ubah
+                      OLED_ROTATE_180 dari 1 menjadi 0, lalu Cara C.
+  - LED tidak nyala : cek arah kaki LED (kaki panjang ke sisi pin STM32).
+  - Tombol menyala terus / tidak merespons: putar tombol 90 derajat.
+  - ST-Link gagal   : cek SWDIO/SWCLK, atau tahan NRST lalu lepas
+                      tepat setelah menjalankan perintah upload.

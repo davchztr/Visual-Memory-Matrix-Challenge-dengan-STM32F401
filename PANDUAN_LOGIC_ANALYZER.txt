@@ -1,0 +1,91 @@
+UJI LOGIC ANALYZER (BAB VI) - VISUAL MEMORY MATRIX (MAC)
+========================================================
+
+FIRMWARE
+  Pakai VMM_blackpill_f401_DIAG_logic_analyzer.bin. Dari folder
+  firmware_siap_upload di Terminal (persiapan: lihat BACA_DULU):
+    ST-Link:
+      st-flash --reset write VMM_blackpill_f401_DIAG_logic_analyzer.bin 0x08000000
+    USB-C:
+      dfu-util -a 0 -s 0x08000000:leave -D VMM_blackpill_f401_DIAG_logic_analyzer.bin
+  Permainannya sama, hanya ditambah sinyal probe di PB9 dan PB1.
+  Selesai mengukur, upload lagi VMM_blackpill_f401.bin yang biasa.
+
+SAMBUNGAN (pasang saat alat mati; GND WAJIB tersambung)
+  GND -> GND BlackPill
+  D0 (CH1) -> PA0  tombol 1        D4 (CH5) -> PB8  buzzer
+  D1 (CH2) -> PB1  probe ISR EXTI  D5 (CH6) -> PB9  tick 1 ms
+  D2 (CH3) -> PB6  SCL OLED        D6 (CH7) -> PB12 LED 1
+  D3 (CH4) -> PB7  SDA OLED        D7 (CH8) -> PB13 LED 2
+  Pasang probe di pin STM32. Kabel lain tetap terpasang seperti biasa.
+  Jangan sambungkan pin VCC/CLK logic analyzer.
+
+PASANG PULSEVIEW DI MAC (tanpa Zadig, tanpa driver)
+  1. Mac chip Apple (M1 ke atas): PulseView hanya tersedia versi Intel,
+     jadi pasang Rosetta dulu lewat Terminal:
+       softwareupdate --install-rosetta
+  2. Unduh versi Mac dari https://sigrok.org/wiki/Downloads
+     (bagian Mac OS X, file pulseview-NIGHTLY-x86.dmg).
+  3. Buka file .dmg, seret PulseView ke folder Applications.
+  4. Buka PulseView. Bila diblokir macOS: System Settings > Privacy &
+     Security > gulir ke bawah > Open Anyway.
+     Bila tertulis "damaged" dan file itu memang dari sigrok.org:
+       xattr -dr com.apple.quarantine /Applications/PulseView.app
+
+MEREKAM
+  1. Colok logic analyzer, lalu buka PulseView.
+  2. Pilih perangkat "fx2lafw" / Saleae Logic. Bila tidak ada: Connect to
+     Device > driver fx2lafw > USB > Scan for devices.
+  3. Atur sample rate dan jumlah sampel, klik Run, lalu mainkan alatnya.
+     Durasi rekam = jumlah sampel : sample rate.
+  4. Ukur dengan cursor (tampilkan lewat ikon cursor di toolbar).
+  Jika rekaman 24 MHz berhenti sendiri, matikan kanal yang tidak dipakai,
+  colok langsung ke Mac tanpa hub, atau turunkan sample rate.
+
+CADANGAN BILA PULSEVIEW TIDAK MENEMUKAN ALAT
+  Rekam lewat Terminal, lalu buka file .sr di PulseView:
+    brew install sigrok-cli
+    sigrok-cli -d fx2lafw --scan
+    sigrok-cli -d fx2lafw -c samplerate=1m --time 15s -o uji1.sr
+    sigrok-cli -d fx2lafw -c samplerate=4m --time 5s -o uji2.sr
+    sigrok-cli -d fx2lafw -c samplerate=24m -C D0,D1 -t D0=f --samples 240000 -o uji3.sr
+  Tutup PulseView dulu saat merekam dari Terminal.
+
+UJI 1 - TICK, LED, BUZZER (Tabel 6.2)
+  Rate 1 MHz, rekam 10-20 detik. (Tick: 24 MHz, cukup 1 detik.)
+  Tick PB9   : ukur jarak satu tepi ke tepi berikutnya = 1,000 ms.
+               Satu gelombang penuh = 2 ms; itu 2 tick, bukan galat.
+  LED pola   : lebar HIGH LED yang menyala lebih dulu = 500 ms.
+  Masking    : lebar HIGH LED yang BUKAN target ronde itu = 600 ms.
+  Buzzer PB8 : klik 1000 Hz (tekan tombol), peringatan 1499,3 Hz (biarkan
+               waktu tinggal < 25%), level up 2000 Hz, game over 300 Hz.
+  Agar teliti, ukur 10 gelombang sekaligus lalu bagi 10.
+  Galat (%) = |ukur - teori| / teori x 100. Target tick < 1%.
+
+UJI 2 - I2C OLED (Gambar 6.1)
+  Rate 4-8 MHz. Add protocol decoder > I2C, SCL = D2, SDA = D3.
+  Yang dicari: Start, Address write 3C, ACK, Data 00 atau 40 + isi, Stop.
+  Rekaman inisialisasi: klik Run dulu, lalu tekan NRST di BlackPill.
+  Ukur periode SCL: teori 10 us (100 kHz). Screenshot untuk Gambar 6.1.
+
+UJI 3 - LATENSI INTERRUPT (Gambar 6.2)
+  Rate 24 MHz, kanal D0 dan D1 saja. Trigger D0 = tepi turun (falling).
+  Tekan tombol 1, zoom ke tepi turun pertama PA0.
+  Latensi        = PA0 turun sampai PB1 naik. Target <= 10 us.
+  Durasi ISR     = lebar pulsa HIGH PB1.
+  Ulangi 10 kali, catat rata-rata dan nilai terbesar.
+
+UJI 4 - DEBOUNCE (Tabel 6.1), ulangi untuk tiap tombol
+  Rate 4 MHz (turunkan ke 1 MHz bila rekaman panjang gagal).
+  Pindahkan D0 ke tombol yang diuji dan D6 ke LED bernomor sama.
+  Tekan tombol yang SAMA berulang kali saat fase memilih. Waktu Level 1
+  hanya 5 detik, jadi lanjutkan di beberapa ronde sampai total 50.
+  Hitung hanya di fase memilih:
+    Interupsi mentah = jumlah pulsa PB1 (D1). Boleh lebih dari 50.
+    Event valid      = jumlah perubahan LED akibat tekanan (nyala/padam).
+    Akurasi          = event valid : 50 x 100%.
+  Tombol harus dilepas penuh di antara tekanan.
+
+SIMPAN DATA
+  Simpan tiap rekaman (.sr) dan screenshot untuk Lampiran C.
+  Catat hasil ukur apa adanya, termasuk bila tidak memenuhi target.
